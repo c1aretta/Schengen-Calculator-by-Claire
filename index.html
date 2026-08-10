@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="pageTitle">Schengen 90/180 계산기</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F2ECDC;
+    --paper-2:#EAE2CB;
+    --line:#D9CFAE;
+    --ink:#16233F;
+    --ink-2:#28395C;
+    --ink-soft:#5A6C8C;
+    --red:#AE3A34;
+    --red-soft:#D9847F;
+    --red-bg:#F4E1DE;
+    --gold:#A9843C;
+    --muted:#746C55;
+    --ok:#3F6C4C;
+    --ok-bg:#E4EBE2;
+    --teal:#2C7A73;
+    --teal-bg:#E1EEEC;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:transparent;}
+  body{
+    font-family:'Inter',sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    padding:28px 20px 60px;
+  }
+  .wrap{max-width:1040px;margin:0 auto;}
+
+  .masthead{
+    background:var(--ink);
+    color:var(--paper);
+    border-radius:var(--radius) var(--radius) 0 0;
+    padding:22px 28px;
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+    border-bottom:3px solid var(--gold);
+  }
+  .masthead .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--gold);
+    margin:0 0 6px;
+  }
+  .masthead h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:30px;
+    margin:0;
+    line-height:1.1;
+  }
+  #calLabelInput{
+    display:block;
+    margin:6px 0 0;
+    padding:2px 0;
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:600;
+    font-size:24px; /* 80% of the 30px h1 title */
+    color:var(--gold);
+    background:transparent;
+    border:none;
+    border-bottom:1.5px dashed transparent;
+    border-radius:0;
+    width:100%;
+    max-width:320px;
+    text-transform:none;
+  }
+  #calLabelInput::placeholder{ color:rgba(201,194,166,0.55); font-weight:400; }
+  #calLabelInput:hover{ border-bottom-color:rgba(169,132,60,0.5); }
+  #calLabelInput:focus{ outline:none; border-bottom-color:var(--gold); }
+  .masthead .sub{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:#B9C2D6;
+    max-width:340px;
+    text-align:right;
+    line-height:1.5;
+  }
+  .lang-switch{display:flex;gap:4px;margin-top:8px;justify-content:flex-end;}
+  .lang-switch button{
+    background:none;border:1px solid rgba(255,255,255,0.35);color:#B9C2D6;
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;
+    padding:3px 9px;border-radius:12px;cursor:pointer;
+  }
+  .lang-switch button.active{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:600;}
+  .lang-switch button:hover:not(.active){border-color:var(--gold);}
+
+  .body-panel{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-top:none;
+    border-radius:0 0 var(--radius) var(--radius);
+    padding:24px;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:1.35fr 1fr;
+    gap:20px;
+    align-items:start;
+  }
+  @media(max-width:820px){ .grid{grid-template-columns:1fr;} .masthead{flex-direction:column;align-items:flex-start;} .masthead .sub{text-align:left;} }
+
+  .card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 20px;
+    margin-bottom:18px;
+  }
+  .card h2{
+    font-family:'Fraunces',serif;
+    font-size:16px;
+    font-weight:600;
+    margin:0 0 4px;
+    color:var(--ink-2);
+  }
+  .card .card-desc{
+    font-size:12.5px;
+    color:var(--muted);
+    margin:0 0 14px;
+    line-height:1.5;
+  }
+
+  .cal-nav{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:12px;
+  }
+  .cal-nav button{
+    background:var(--paper-2);
+    border:1px solid var(--line);
+    border-radius:6px;
+    width:30px;height:30px;
+    cursor:pointer;
+    font-size:14px;
+    color:var(--ink-2);
+  }
+  .cal-nav button:hover{background:var(--line);}
+  .cal-month-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:600;
+    font-size:14px;
+    letter-spacing:.03em;
+  }
+  .cal-grid{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:4px;
+  }
+  .cal-dow{
+    text-align:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--muted);
+    padding-bottom:4px;
+  }
+  .cal-cell{
+    position:relative;
+    aspect-ratio:1/1;
+    border-radius:7px;
+    border:1px solid transparent;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    cursor:pointer;
+    background:var(--paper);
+    color:var(--ink-2);
+    user-select:none;
+  }
+  .cal-cell.empty{cursor:default;background:transparent;}
+  .cal-cell:not(.empty):hover{border-color:var(--gold);}
+  .cal-cell.today{box-shadow:inset 0 0 0 2px var(--gold);font-weight:700;}
+  .cal-cell.stay-past{background:var(--ink-2);color:#fff;}
+  .cal-cell.stay-future{background:#fff;color:var(--ink-2);box-shadow:inset 0 0 0 2px var(--ink-2);border-style:dashed;}
+  .cal-cell.violation{box-shadow:inset 0 0 0 2px var(--red);}
+  .cal-cell.violation.stay-past{background:var(--red);}
+  .cal-cell.violation.stay-future{box-shadow:inset 0 0 0 2px var(--red);}
+  .cal-cell.planned-multi{background:#fff;color:var(--teal);box-shadow:inset 0 0 0 2px var(--teal);border-style:dashed;}
+  .cal-cell.violation.planned-multi{box-shadow:inset 0 0 0 2px var(--red);color:var(--red);}
+  .li-planned-multi{background:#fff;box-shadow:inset 0 0 0 2px var(--teal);}
+
+  .legend{
+    display:flex;flex-wrap:wrap;gap:14px;
+    margin-top:14px;
+    font-size:11.5px;
+    color:var(--muted);
+  }
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .legend i{width:12px;height:12px;border-radius:3px;display:inline-block;}
+  .li-past{background:var(--ink-2);}
+  .li-future{background:#fff;box-shadow:inset 0 0 0 2px var(--ink-2);}
+  .li-violation{background:#fff;box-shadow:inset 0 0 0 2px var(--red);}
+
+  .range-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px;}
+  input[type=date], input[type=text]{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    padding:7px 8px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:var(--paper);
+    color:var(--ink);
+    text-transform:uppercase;
+  }
+  .btn{
+    font-family:'Inter',sans-serif;
+    font-size:12.5px;
+    font-weight:600;
+    padding:8px 14px;
+    border-radius:6px;
+    border:1px solid var(--ink-2);
+    background:var(--ink-2);
+    color:#fff;
+    cursor:pointer;
+  }
+  .btn:hover{background:var(--ink);}
+  .btn.secondary{background:#fff;color:var(--ink-2);}
+  .btn.secondary:hover{background:var(--paper-2);}
+  .btn.danger{background:#fff;color:var(--red);border-color:var(--red);}
+  .btn.danger:hover{background:var(--red-bg);}
+  .btn.small{padding:5px 10px;font-size:11.5px;}
+
+  .stamp-wrap{display:flex;flex-direction:column;align-items:center;padding:6px 0 4px;}
+  .stamp-num{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    color:var(--muted);
+    margin-top:10px;
+    text-align:center;
+    line-height:1.6;
+  }
+  .stamp-num b{color:var(--ink);font-size:14px;}
+  .status-pill{
+    display:inline-block;
+    margin-top:8px;
+    padding:4px 10px;
+    border-radius:20px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:.03em;
+  }
+  .status-ok{background:var(--ok-bg);color:var(--ok);}
+  .status-warn{background:var(--red-bg);color:var(--red);}
+  #gaugeSvg{cursor:pointer;}
+  #gaugeSvg:hover circle#gaugeArc{opacity:0.85;}
+  #gaugeSvg:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:50%;}
+  .gauge-toggle-hint{
+    font-family:'Inter',sans-serif;font-size:11px;color:var(--muted);
+    margin-top:6px;cursor:pointer;user-select:none;
+  }
+  .stay-detail{
+    margin-top:12px;width:100%;text-align:left;
+    border-top:1px solid var(--line);padding-top:12px;
+  }
+  .stay-detail .stay-detail-title{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;
+  }
+  .stay-detail .stay-range-row{
+    display:flex;justify-content:space-between;gap:10px;
+    font-size:12.5px;padding:6px 0;border-bottom:1px dashed var(--line);
+  }
+  .stay-detail .stay-range-row:last-child{border-bottom:none;}
+  .stay-detail .stay-range-dates{font-family:'IBM Plex Mono',monospace;color:var(--ink);}
+  .stay-detail .stay-range-days{color:var(--muted);white-space:nowrap;}
+  .stay-detail .stay-detail-empty{font-size:12.5px;color:var(--muted);padding:4px 0;}
+
+  .planner-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .sync-section{margin-bottom:28px;padding-bottom:24px;border-bottom:1px dashed var(--line);}
+  .sync-section:first-of-type{margin-top:4px;}
+  .sync-section:last-of-type{margin-bottom:0;padding-bottom:0;border-bottom:none;}
+  .sync-section .btn + .btn{margin-left:8px;}
+  .sync-subhead{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:700;color:var(--ink);margin:0 0 16px;letter-spacing:.03em;text-transform:uppercase;}
+  #syncStatusText{margin-bottom:14px;}
+  #ownerJoinRow{margin-top:14px;}
+  #ownerActiveRow{margin-top:4px;}
+  .sync-caption{font-size:11.5px;color:var(--muted);margin:6px 0 0;line-height:1.5;}
+  #readOnlyBanner{background:rgba(169,132,60,0.08);border:1.5px solid var(--gold);}
+  #readOnlyBanner h2{color:var(--ink);}
+  .export-textarea{
+    width:100%;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--ink);
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:8px;
+    resize:vertical;
+    word-break:break-all;
+  }
+  .plan-result{
+    margin-top:14px;
+    padding:14px 16px;
+    border-radius:8px;
+    border:1px dashed var(--gold);
+    background:var(--paper);
+    font-size:13px;
+    line-height:1.7;
+  }
+  .plan-result .big{
+    font-family:'Fraunces',serif;
+    font-size:20px;
+    font-weight:600;
+    color:var(--ink);
+    display:block;
+    margin-bottom:2px;
+  }
+  .plan-result.error{border-color:var(--red);background:var(--red-bg);color:var(--red);}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.6;}
+  .save-status{font-family:'IBM Plex Mono',monospace;font-size:11px;margin-left:4px;}
+  .save-status.saving{color:var(--muted);}
+  .save-status.saved{color:var(--ok);}
+  .save-status.guest{color:var(--gold);font-weight:600;}
+  .save-status.error{color:var(--red);}
+  .save-status.error button{
+    background:none;border:none;color:var(--red);text-decoration:underline;
+    cursor:pointer;font-family:inherit;font-size:inherit;padding:0;
+  }
+
+  .itin-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .itin-form-error{
+    font-size:11.5px;color:var(--red);margin:8px 0 0;line-height:1.5;display:none;
+  }
+  .itin-form-error.show{display:block;}
+  .itin-list{display:flex;flex-direction:column;gap:8px;margin-top:14px;}
+  .itin-item{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    background:var(--paper);border:1px solid var(--line);border-radius:8px;
+    padding:9px 12px;font-size:12.5px;flex-wrap:wrap;
+  }
+  .itin-item .itin-dates{font-family:'IBM Plex Mono',monospace;color:var(--ink);}
+  .itin-item .itin-days{color:var(--muted);font-size:11.5px;margin-left:6px;}
+  .itin-item .itin-right{display:flex;align-items:center;gap:8px;}
+  .itin-pill{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;
+    padding:2px 9px;border-radius:20px;white-space:nowrap;
+  }
+  .itin-pill.ok{background:var(--ok-bg);color:var(--ok);}
+  .itin-pill.bad{background:var(--red-bg);color:var(--red);}
+  .itin-pill.warn{background:rgba(169,132,60,0.15);color:var(--gold);}
+  .itin-del{background:none;border:none;color:var(--red);cursor:pointer;font-size:16px;line-height:1;padding:2px 4px;}
+  .itin-empty{font-size:12.5px;color:var(--muted);padding:4px 0;}
+  .itin-summary{
+    margin-top:12px;padding:12px 14px;border-radius:8px;font-size:12.5px;line-height:1.7;
+  }
+  .itin-summary.ok{background:var(--ok-bg);color:var(--ok);}
+  .itin-summary.bad{background:var(--red-bg);color:var(--red);}
+  .itin-summary.warn{background:rgba(169,132,60,0.12);color:var(--ink);}
+  .footer-note{
+    text-align:center;font-size:11px;color:var(--muted);
+    margin-top:10px;font-family:'IBM Plex Mono',monospace;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div>
+      <p class="eyebrow">Border Control · Rolling Window Calculator</p>
+      <h1 data-i18n="title">쉥겐 90/180 계산기</h1>
+      <input type="text" id="calLabelInput" class="cal-label-input" data-i18n-placeholder="calLabelPlaceholder" placeholder="캘린더 이름 (예: 클레어, Claire, CLAIRE)" maxlength="30">
+    </div>
+    <div>
+      <div class="sub" data-i18n-html="subtitle">최근 180일 중 최대 90일까지만 체류 가능한<br>쉥겐 지역 rolling window 규정을 자동 계산합니다.</div>
+      <div class="lang-switch">
+        <button type="button" id="langKoBtn" class="active">한국어</button>
+        <button type="button" id="langEnBtn">ENG</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="body-panel">
+    <div class="card" id="readOnlyBanner" style="display:none;">
+      <h2 data-i18n="readOnlyTitle">읽기 전용 보기</h2>
+      <p class="card-desc" id="readOnlyDesc"></p>
+      <div class="planner-row">
+        <button class="btn secondary" id="readOnlyRefreshBtn" data-i18n="readOnlyRefreshBtn">지금 새로고침</button>
+      </div>
+    </div>
+
+    <div class="card" id="syncCard">
+      <h2 data-i18n="syncTitle">내 기록 관리 · 공유</h2>
+
+      <div class="sync-section" id="ownerSaveSection">
+        <p class="sync-subhead" data-i18n="codeSectionHead">① 내 기록 코드</p>
+        <p class="card-desc" data-i18n="codeSectionDesc">이 브라우저에 자동으로 배정된 코드예요. 가입이나 로그인 없이도 자동 저장돼요. 다른 기기에서 같은 기록을 이어보려면, 이 코드를 그 기기에 입력하세요.</p>
+        <div class="planner-row">
+          <input type="text" id="myCodeDisplay" readonly>
+          <button class="btn small" id="copyCodeBtn" data-i18n="copyCodeBtn">복사</button>
+        </div>
+        <div class="planner-row" style="margin-top:12px;">
+          <input type="text" id="loadCodeInput" data-i18n-placeholder="loadCodePlaceholder" placeholder="다른 코드 입력" maxlength="12">
+          <button class="btn secondary" id="loadCodeBtn" data-i18n="loadCodeBtn">이 코드 불러오기</button>
+        </div>
+        <p class="hint" id="syncWarnText"></p>
+      </div>
+
+      <div class="sync-section" id="shareLinkSection">
+        <p class="sync-subhead" data-i18n="shareLinkHead">② 가족·지인에게 공유하기</p>
+        <p class="card-desc" data-i18n="shareLinkDesc">읽기 전용 링크를 만들어서 보내면, 상대방은 가입이나 코드 입력 없이 그냥 링크만 열어서 이 기록을 실시간으로 볼 수 있어요. 수정은 할 수 없어요.</p>
+
+        <div class="planner-row">
+          <button class="btn" id="makeLinkBtn" data-i18n="makeLinkBtn">공유 링크 만들기</button>
+          <span class="itin-pill ok" id="linkSaveBadge" style="display:none;"></span>
+        </div>
+        <div id="shareLinkOutputWrap" style="display:none;margin-top:10px;">
+          <textarea id="shareLinkOutput" class="export-textarea" readonly rows="2"></textarea>
+          <button class="btn small" id="copyLinkBtn" data-i18n="copyLinkBtn" style="margin-top:6px;">링크 복사하기</button>
+        </div>
+        <p class="hint" data-i18n="shareLinkHintLive">이 링크는 열 때마다 최신 데이터를 실시간으로 불러와요 — 스냅샷이 아니라서, 기록이 바뀌어도 다시 만들어 보낼 필요 없어요.</p>
+      </div>
+    </div>
+
+    <div class="grid">
+
+      <div>
+        <div class="card">
+          <h2 data-i18n="calTitle">체류 기록 캘린더</h2>
+          <p class="card-desc" data-i18n="calDesc">날짜를 클릭해서 체류일을 추가/삭제하세요. 과거 날짜는 실제 체류 기록, 오늘 이후 날짜는 계획으로 표시됩니다.</p>
+
+          <div class="cal-nav">
+            <button id="prevMonth">‹</button>
+            <div class="cal-month-label" id="monthLabel">-</div>
+            <button id="nextMonth">›</button>
+          </div>
+          <div class="cal-grid" id="dowRow"></div>
+          <div class="cal-grid" id="calGrid" style="margin-top:4px;"></div>
+
+          <div class="legend">
+            <span><i class="li-past"></i><span data-i18n="legendPast">지난 체류일</span></span>
+            <span><i class="li-future"></i><span data-i18n="legendFuture">계획된 체류일</span></span>
+            <span><i class="li-violation"></i><span data-i18n="legendViolation">90일 초과 위험일</span></span>
+            <span><i class="li-planned-multi"></i><span data-i18n="legendPlannedMulti">검증 중인 일정(미반영)</span></span>
+          </div>
+
+          <div class="range-row">
+            <input type="date" id="rangeStart">
+            <span style="color:var(--muted);font-size:12px;">~</span>
+            <input type="date" id="rangeEnd">
+            <button class="btn" id="addRangeBtn" data-i18n="addRangeBtn">기간 추가</button>
+            <button class="btn secondary" id="removeRangeBtn" data-i18n="removeRangeBtn">기간 삭제</button>
+            <button class="btn danger" id="clearAllBtn" data-i18n="clearAllBtn">모두 지우기</button>
+          </div>
+          <p class="hint"><span data-i18n="calHint">여러 날짜를 한번에 등록할 때는 기간 추가/삭제 기능을 사용하세요. 데이터는 이 아티팩트에 자동 저장됩니다.</span> <span id="saveStatus" class="save-status"></span></p>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2 data-i18n="statusTitle">오늘 기준 현황</h2>
+          <p class="card-desc"><span data-i18n="statusDescPrefix">최근 180일(</span><span id="windowStartLabel"></span> ~ <span id="windowEndLabel"></span><span data-i18n="statusDescSuffix">) 기준</span></p>
+          <div class="stamp-wrap">
+            <svg id="gaugeSvg" width="150" height="150" viewBox="0 0 150 150" role="button" tabindex="0" data-i18n-aria="gaugeAriaLabel" aria-label="최근 180일 체류 상세 내역 보기">
+              <circle cx="75" cy="75" r="64" fill="none" stroke="var(--paper-2)" stroke-width="10"/>
+              <circle id="gaugeArc" cx="75" cy="75" r="64" fill="none" stroke="var(--red)" stroke-width="10"
+                      stroke-linecap="round" stroke-dasharray="0 402" transform="rotate(-90 75 75)"/>
+              <circle cx="75" cy="75" r="52" fill="none" stroke="var(--ink-2)" stroke-width="1" stroke-dasharray="2 3"/>
+              <text id="gaugeUsed" x="75" y="70" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="26" fill="var(--ink)">0</text>
+              <text id="gaugeUnitText" x="75" y="90" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--muted)">/ 90 일 사용</text>
+              <path id="curveTop" d="M 20,75 A 55,55 0 1,1 130,75" fill="none"/>
+              <text font-family="IBM Plex Mono, monospace" font-size="8.2" letter-spacing="2" fill="var(--gold)">
+                <textPath href="#curveTop" startOffset="50%" text-anchor="middle">SCHENGEN · ENTRY CONTROL</textPath>
+              </text>
+            </svg>
+            <div class="stamp-num">
+              <span id="usedDaysLine">사용일수 <b id="usedDaysText">0</b>일 · 남은 일수 <b id="remainDaysText">90</b>일</span>
+              <div><span class="status-pill" id="statusPill">정상</span></div>
+              <div class="gauge-toggle-hint" id="gaugeToggleHint">원을 클릭하면 상세 체류 내역을 볼 수 있어요 ▾</div>
+            </div>
+            <div class="stay-detail" id="stayDetailPanel" style="display:none;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="plannerTitle">여행 계획기</h2>
+          <p class="card-desc" data-i18n="plannerDesc">도착 예정일을 입력하면 기존 체류 기록을 반영해 최대로 머물 수 있는 출국일을 계산합니다.</p>
+          <div class="planner-row">
+            <input type="date" id="arrivalInput">
+            <button class="btn" id="calcPlanBtn" data-i18n="calcPlanBtn">계산하기</button>
+          </div>
+          <div id="planResult" style="display:none;"></div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="itinTitle">여러 번 오가는 일정 검증</h2>
+          <p class="card-desc" data-i18n="itinDesc">쉥겐국을 여러 번 드나드는 여행이라면, 입국·출국을 반복 입력해 전체 일정이 롤링 180일 규정을 지키는지 한 번에 확인하세요. 아직 캘린더에는 반영되지 않은 미리보기 상태예요.</p>
+          <div class="itin-form">
+            <input type="date" id="itinStart">
+            <span style="color:var(--muted);font-size:12px;">~</span>
+            <input type="date" id="itinEnd">
+            <button class="btn" id="itinAddBtn" data-i18n="itinAddBtn">일정 추가</button>
+          </div>
+          <p class="itin-form-error" id="itinFormError"></p>
+          <div class="itin-list" id="itinList"></div>
+          <div id="itinSummary"></div>
+          <div class="planner-row" style="margin-top:12px;">
+            <button class="btn secondary" id="itinCommitBtn" data-i18n="itinCommitBtn">전체 캘린더에 반영</button>
+            <button class="btn danger" id="itinClearBtn" data-i18n="itinClearBtn">일정 목록 비우기</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <p class="footer-note" data-i18n="footerNote">이 계산기는 참고용입니다 · 실제 체류 가능 여부는 관할 출입국 당국의 판단을 따르세요</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---- i18n ----
+  // LANG only ever controls what's displayed — it's never mixed into stored
+  // data (dates, trip ids etc. stay in plain ISO/internal form), so switching
+  // languages can never alter or drop anything the person has entered.
+  var LANG = 'ko';
+
+  var STRINGS = {
+    ko: {
+      title: '쉥겐 90/180 계산기',
+      subtitleHtml: '최근 180일 중 최대 90일까지만 체류 가능한<br>쉥겐 지역 rolling window 규정을 자동 계산합니다.',
+      calLabelPlaceholder: '캘린더 이름 (예: 클레어, Claire, CLAIRE)',
+      syncTitle: '내 기록 관리 · 공유',
+      codeSectionHead: '① 내 기록 코드',
+      codeSectionDesc: '이 브라우저에 자동으로 배정된 코드예요. 가입이나 로그인 없이도 자동 저장돼요. 다른 기기에서 같은 기록을 이어보려면, 이 코드를 그 기기에 입력하세요.',
+      copyCodeBtn: '복사',
+      loadCodePlaceholder: '다른 코드 입력',
+      loadCodeBtn: '이 코드 불러오기',
+      loadCodeConfirmMsg: '다른 코드를 불러오면 지금 화면이 그 코드의 기록으로 바뀌어요 (지금 코드의 데이터는 안전하게 남아있어요). 계속할까요?',
+      syncRefreshed: '새로고침됨',
+      copiedLabel: '복사됨!',
+      shareLinkHead: '② 가족·지인에게 공유하기',
+      shareLinkDesc: '읽기 전용 링크를 만들어서 보내면, 상대방은 가입이나 코드 입력 없이 그냥 링크만 열어서 이 기록을 실시간으로 볼 수 있어요. 수정은 할 수 없어요.',
+      makeLinkBtn: '공유 링크 만들기',
+      copyLinkBtn: '링크 복사하기',
+      linkSavedBadge: '저장됨 ✓',
+      shareLinkHintLive: '이 링크는 열 때마다 최신 데이터를 실시간으로 불러와요 — 스냅샷이 아니라서, 기록이 바뀌어도 다시 만들어 보낼 필요 없어요.',
+      readOnlyTitle: '읽기 전용 보기',
+      readOnlyDesc: '이 캘린더는 다른 사람이 공유한 실시간 기록이에요. 보기만 가능하고, 여기서는 수정할 수 없어요.',
+      readOnlyRefreshBtn: '지금 새로고침',
+      calTitle: '체류 기록 캘린더',
+      calDesc: '날짜를 클릭해서 체류일을 추가/삭제하세요. 과거 날짜는 실제 체류 기록, 오늘 이후 날짜는 계획으로 표시됩니다.',
+      legendPast: '지난 체류일',
+      legendFuture: '계획된 체류일',
+      legendViolation: '90일 초과 위험일',
+      legendPlannedMulti: '검증 중인 일정(미반영)',
+      addRangeBtn: '기간 추가',
+      removeRangeBtn: '기간 삭제',
+      clearAllBtn: '모두 지우기',
+      clearAllConfirm: '정말 지우려면 다시 클릭',
+      calHint: '여러 날짜를 한번에 등록할 때는 기간 추가/삭제 기능을 사용하세요. 데이터는 이 아티팩트에 자동 저장됩니다.',
+      saveSaving: '저장 중…',
+      saveSaved: '저장됨',
+      saveError: '저장 실패 · ',
+      saveRetry: '다시 시도',
+      statusTitle: '오늘 기준 현황',
+      statusDescPrefix: '최근 180일(',
+      statusDescSuffix: ') 기준',
+      gaugeAriaLabel: '최근 180일 체류 상세 내역 보기',
+      gaugeUnit: '/ 90 일 사용',
+      usedDaysLine: '사용일수 {used}일 · 남은 일수 {remain}일',
+      statusOk: '정상 ({remain}일 남음)',
+      statusOver: '90일 초과',
+      gaugeToggleShow: '원을 클릭하면 상세 체류 내역을 볼 수 있어요 ▾',
+      gaugeToggleHide: '상세 체류 내역 숨기기 ▴',
+      stayDetailTitle: '최근 180일 체류 내역 ({n}건)',
+      stayDetailEmpty: '이 기간 동안 등록된 체류 기록이 없어요.',
+      daysSuffix: '일',
+      plannerTitle: '여행 계획기',
+      plannerDesc: '도착 예정일을 입력하면 기존 체류 기록을 반영해 최대로 머물 수 있는 출국일을 계산합니다.',
+      calcPlanBtn: '계산하기',
+      planErrorTitle: '입국 불가',
+      planErrorBody: '해당 날짜 기준 최근 180일 사용일수가 이미 90일을 초과합니다. 기존 체류 기록을 확인해보세요.',
+      planOkTitle: '최대 {n}일 체류 가능',
+      planOkBody: '{arrival} 입국 → {lastDay} 까지 머무를 수 있어요 (해당일 포함, 다음날 반드시 출국).',
+      planCommitBtn: '이 기간 캘린더에 표시',
+      itinTitle: '여러 번 오가는 일정 검증',
+      itinDesc: '쉥겐국을 여러 번 드나드는 여행이라면, 입국·출국을 반복 입력해 전체 일정이 롤링 180일 규정을 지키는지 한 번에 확인하세요. 아직 캘린더에는 반영되지 않은 미리보기 상태예요.',
+      itinAddBtn: '일정 추가',
+      itinCommitBtn: '전체 캘린더에 반영',
+      itinClearBtn: '일정 목록 비우기',
+      itinEmpty: '추가된 일정이 없어요. 위에서 입국일과 출국일을 입력해 여러 번의 방문을 등록해보세요.',
+      itinErrMissing: '입국일과 출국일을 모두 선택해주세요.',
+      itinErrOrder: '출국일은 입국일보다 빠를 수 없어요.',
+      itinOkPill: '정상 · 출국 시점 {n}/90일',
+      itinBadPill: '초과 · 출국 시점 {n}/90일',
+      itinAllOk: '등록된 모든 일정이 롤링 180일 규정 안에서 정상이에요.',
+      itinOverlapPill: '⚠ 겹침',
+      itinOverlapNote: '<b>{range}</b>이(가) 두 개 이상의 일정에서 겹쳐요. 계산에는 중복 없이 하루로만 반영돼요 — 날짜를 잘못 입력한 게 아닌지 확인해보세요.',
+      itinViolationLine: '<b>{limit}</b>까지는 90일 이내로 정상이에요. {range} 구간부터 90일을 초과해요.',
+      itinViolationFooter: '일정 순서를 조정하거나 체류 기간을 줄여보세요.',
+      footerNote: '이 계산기는 참고용입니다 · 실제 체류 가능 여부는 관할 출입국 당국의 판단을 따르세요',
+      calTooltip: '{date} 기준 최근 180일 사용일수: {n}일',
+      calTooltipPlanned: '{date} (검증 중인 일정) 기준 최근 180일 사용일수: {n}일',
+      dow: ['일','월','화','수','목','금','토']
+    },
+    en: {
+      title: 'Schengen 90/180 Calculator',
+      subtitleHtml: 'Automatically calculates the Schengen rolling window rule —<br>max 90 days out of any 180-day period.',
+      calLabelPlaceholder: 'Calendar name (e.g. 클레어, Claire, CLAIRE)',
+      syncTitle: 'Manage & Share My Records',
+      codeSectionHead: '① My Record Code',
+      codeSectionDesc: "Automatically assigned to this browser. It saves automatically with no sign-up or login. To pick up the same record on another device, enter this code there.",
+      copyCodeBtn: 'Copy',
+      loadCodePlaceholder: 'Enter a different code',
+      loadCodeBtn: 'Load this code',
+      loadCodeConfirmMsg: "Loading a different code will switch this screen to that code's record (your current code's data stays safe). Continue?",
+      syncRefreshed: 'Refreshed',
+      copiedLabel: 'Copied!',
+      shareLinkHead: '② Share with family & friends',
+      shareLinkDesc: "Create a read-only link and send it — whoever opens it can view this record live with no sign-up and no code, and can't make changes.",
+      makeLinkBtn: 'Create share link',
+      copyLinkBtn: 'Copy link',
+      linkSavedBadge: 'Saved ✓',
+      shareLinkHintLive: "This link fetches the latest data live every time it's opened — it's not a snapshot, so you never need to make a new one when your records change.",
+      readOnlyTitle: 'Read-Only View',
+      readOnlyDesc: "This calendar is someone else's live, shared record. You can view it, but you can't make changes here.",
+      readOnlyRefreshBtn: 'Refresh now',
+      calTitle: 'Stay Record Calendar',
+      calDesc: 'Click a date to add or remove a stay day. Past dates are recorded stays; dates after today are shown as planned.',
+      legendPast: 'Past stay',
+      legendFuture: 'Planned stay',
+      legendViolation: 'Day over the 90-day limit',
+      legendPlannedMulti: 'Itinerary being checked (not saved)',
+      addRangeBtn: 'Add range',
+      removeRangeBtn: 'Remove range',
+      clearAllBtn: 'Clear all',
+      clearAllConfirm: 'Click again to confirm',
+      calHint: 'Use Add/Remove range to register multiple dates at once. Your data is saved automatically.',
+      saveSaving: 'Saving…',
+      saveSaved: 'Saved',
+      saveError: 'Save failed · ',
+      saveRetry: 'Retry',
+      statusTitle: 'Status as of Today',
+      statusDescPrefix: 'Based on the last 180 days (',
+      statusDescSuffix: ')',
+      gaugeAriaLabel: 'View detailed stay history for the last 180 days',
+      gaugeUnit: '/ 90 days used',
+      usedDaysLine: '{used} days used · {remain} days remaining',
+      statusOk: 'OK ({remain} days left)',
+      statusOver: 'Over 90 days',
+      gaugeToggleShow: 'Click the circle to see your stay history ▾',
+      gaugeToggleHide: 'Hide stay history ▴',
+      stayDetailTitle: 'Stays in the last 180 days ({n})',
+      stayDetailEmpty: 'No recorded stays in this period.',
+      daysSuffix: ' days',
+      plannerTitle: 'Trip Planner',
+      plannerDesc: 'Enter a planned arrival date to calculate the latest date you could stay until, based on your existing records.',
+      calcPlanBtn: 'Calculate',
+      planErrorTitle: 'Entry not possible',
+      planErrorBody: "As of this date, you've already used 90 days within the last 180 days. Check your existing stay records.",
+      planOkTitle: 'Up to {n} days',
+      planOkBody: 'Enter on {arrival} → you can stay until {lastDay} (inclusive; you must leave the next day).',
+      planCommitBtn: 'Show this range on the calendar',
+      itinTitle: 'Multi-Trip Itinerary Check',
+      itinDesc: "If you're entering and leaving the Schengen area multiple times, add each entry/exit to check whether the whole itinerary stays within the rolling 180-day rule. This is a preview only — nothing is saved to the calendar yet.",
+      itinAddBtn: 'Add trip',
+      itinCommitBtn: 'Apply all to calendar',
+      itinClearBtn: 'Clear list',
+      itinEmpty: 'No trips added yet. Enter entry and exit dates above to register multiple visits.',
+      itinErrMissing: 'Please select both an entry and exit date.',
+      itinErrOrder: 'Exit date can\'t be before the entry date.',
+      itinOkPill: 'OK · {n}/90 days at exit',
+      itinBadPill: 'Over · {n}/90 days at exit',
+      itinAllOk: 'All added trips stay within the rolling 180-day rule.',
+      itinOverlapPill: '⚠ Overlap',
+      itinOverlapNote: '<b>{range}</b> overlaps between two or more trips. The calculation only counts each day once, no double-counting — worth checking those dates were entered correctly.',
+      itinViolationLine: "You're within 90 days through <b>{limit}</b>. From {range} onward, you exceed 90 days.",
+      itinViolationFooter: 'Adjust the order of your trips or shorten your stay.',
+      footerNote: 'This calculator is for reference only — actual eligibility is determined by the relevant immigration authorities.',
+      calTooltip: 'As of {date}, days used in the last 180 days: {n}',
+      calTooltipPlanned: 'As of {date} (itinerary preview), days used in the last 180 days: {n}',
+      dow: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+    }
+  };
+
+  function t(key){
+    var s = STRINGS[LANG] || STRINGS.ko;
+    return (key in s) ? s[key] : key;
+  }
+  function fill(str, params){
+    return str.replace(/\{(\w+)\}/g, function(_, k){ return (params && k in params) ? params[k] : ''; });
+  }
+
+  function applyStaticTranslations(){
+    document.documentElement.lang = (LANG === 'en') ? 'en' : 'ko';
+    document.getElementById('pageTitle').textContent = t('title');
+    document.querySelectorAll('[data-i18n]').forEach(function(el){
+      el.textContent = t(el.getAttribute('data-i18n'));
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(function(el){
+      el.innerHTML = t(el.getAttribute('data-i18n-html') === 'subtitle' ? 'subtitleHtml' : el.getAttribute('data-i18n-html'));
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el){
+      el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach(function(el){
+      el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
+    });
+    document.getElementById('gaugeUnitText').textContent = t('gaugeUnit');
+  }
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function toEpochDays(iso){
+    var p = iso.split('-').map(Number);
+    return Math.floor(Date.UTC(p[0], p[1]-1, p[2]) / 86400000);
+  }
+  function fromEpochDays(days){
+    var d = new Date(days*86400000);
+    return d.getUTCFullYear() + '-' + pad(d.getUTCMonth()+1) + '-' + pad(d.getUTCDate());
+  }
+  function addDays(iso, n){ return fromEpochDays(toEpochDays(iso)+n); }
+  function daysBetweenInclusive(a,b){ return toEpochDays(b) - toEpochDays(a) + 1; }
+  function todayIso(){
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+  }
+  var TODAY = todayIso();
+
+  var stays = new Set();
+  var plannedTrips = [];   // [{id, start, end}] — multi-leg itinerary preview, not yet committed to `stays`
+  var CAL_LABEL = '';      // who this calendar belongs to (e.g. "Claire") — travels with whichever code is active
+  var viewYear, viewMonth;
+  (function(){
+    var t = TODAY.split('-').map(Number);
+    viewYear = t[0]; viewMonth = t[1]-1;
+  })();
+
+  // ================== SUPABASE CONFIG ==================
+  // Fill these in with your own Supabase project's values
+  // (Project Settings -> API in the Supabase dashboard).
+  // The anon key is safe to ship in client-side code — it's designed for
+  // that — access control is enforced by Row Level Security policies on
+  // the table itself (see README.md for the exact SQL to run).
+  var SUPABASE_URL = 'https://usbgsdrdpleikhhpczff.supabase.co';
+  var SUPABASE_ANON_KEY = 'sb_publishable_1K6acRjLPMYmRTj_8q_LOQ_4GJK3j_I';
+  var supabaseClient = (SUPABASE_URL.indexOf('YOUR_SUPABASE_URL') === -1)
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
+  var TABLE = 'schengen_records';
+  // =======================================================
+
+  // ---- identity: a code per browser, no login required ----
+  // Unlike the Claude-artifact version, there's no account system here, so
+  // "who this data belongs to" is just a short code. On first visit the app
+  // generates one automatically and remembers it in this browser's
+  // localStorage — so saving "just works" without the person ever typing
+  // anything. Entering a different code (e.g. one made on another device)
+  // switches which row this browser reads/writes.
+  var CODE_STORAGE_KEY = 'schengen_local_code';
+  var CODE = null;
+  var READ_ONLY = false; // true when opened via a shared read-only link (?view=CODE)
+
+  function genCode(){
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I to avoid mix-ups
+    var out = '';
+    for(var i=0;i<6;i++) out += chars[Math.floor(Math.random()*chars.length)];
+    return out;
+  }
+
+  async function loadDataForCode(code){
+    stays = new Set();
+    plannedTrips = [];
+    CAL_LABEL = '';
+    if(supabaseClient && code){
+      try{
+        var res = await supabaseClient.from(TABLE).select('*').eq('code', code).maybeSingle();
+        if(res.error) throw res.error;
+        if(res.data){
+          (res.data.stays || []).forEach(function(d){ stays.add(d); });
+          plannedTrips = Array.isArray(res.data.planned_trips) ? res.data.planned_trips : [];
+          CAL_LABEL = res.data.label || '';
+        }
+      }catch(e){
+        console.error('불러오기 실패', e);
+        setSaveStatus('error');
+      }
+    }
+    var labelInput = document.getElementById('calLabelInput');
+    if(labelInput) labelInput.value = CAL_LABEL;
+  }
+
+  // ---- debounced save ----
+  var saveStatusEl = null;
+  function setSaveStatus(state){
+    if(!saveStatusEl) saveStatusEl = document.getElementById('saveStatus');
+    if(!saveStatusEl) return;
+    if(state === 'saving'){
+      saveStatusEl.className = 'save-status saving';
+      saveStatusEl.innerHTML = t('saveSaving');
+    } else if(state === 'saved'){
+      saveStatusEl.className = 'save-status saved';
+      saveStatusEl.innerHTML = t('saveSaved');
+    } else if(state === 'refreshed'){
+      saveStatusEl.className = 'save-status saved';
+      saveStatusEl.innerHTML = t('syncRefreshed');
+    } else if(state === 'error'){
+      saveStatusEl.className = 'save-status error';
+      saveStatusEl.innerHTML = t('saveError') + '<button id="retrySaveBtn" type="button">' + t('saveRetry') + '</button>';
+      var retryBtn = document.getElementById('retrySaveBtn');
+      if(retryBtn) retryBtn.addEventListener('click', function(){ flushSave(true); });
+    } else {
+      saveStatusEl.className = 'save-status';
+      saveStatusEl.innerHTML = '';
+    }
+  }
+
+  var saveTimer = null;
+  var dirty = false;
+
+  function scheduleSave(){
+    if(READ_ONLY || !CODE) return;
+    dirty = true;
+    setSaveStatus('saving');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function(){ flushSave(false); }, 400);
+  }
+
+  async function flushSave(isRetry){
+    if(READ_ONLY || !CODE) return;
+    clearTimeout(saveTimer);
+    if(!dirty && !isRetry) return;
+    setSaveStatus('saving');
+    if(!supabaseClient){
+      setSaveStatus('error');
+      return;
+    }
+    try{
+      var payload = {
+        code: CODE,
+        stays: Array.from(stays),
+        planned_trips: plannedTrips,
+        label: CAL_LABEL,
+        updated_at: new Date().toISOString()
+      };
+      var res = await supabaseClient.from(TABLE).upsert(payload, { onConflict: 'code' });
+      if(res.error) throw res.error;
+      dirty = false;
+      setSaveStatus('saved');
+    }catch(e){
+      console.error('저장 실패', e);
+      setSaveStatus('error');
+    }
+  }
+
+  // saveStays()/savePlannedTrips()/scheduleLabelSave() are kept as the single
+  // entry points used throughout the app (calendar clicks, range add/remove,
+  // itinerary edits, label typing), so every edit path shares this one
+  // debounced save queue.
+  function saveStays(){ scheduleSave(); }
+  function savePlannedTrips(){ scheduleSave(); }
+  function scheduleLabelSave(){ scheduleSave(); }
+
+  // ---- code management UI ----
+  function renderSyncUI(){
+    var codeDisplay = document.getElementById('myCodeDisplay');
+    if(codeDisplay) codeDisplay.value = CODE || '';
+  }
+
+  async function useCode(code, persistLocally){
+    CODE = code;
+    if(persistLocally) localStorage.setItem(CODE_STORAGE_KEY, code);
+    await loadDataForCode(code);
+    renderAll();
+    renderSyncUI();
+  }
+
+  document.getElementById('copyCodeBtn').addEventListener('click', function(){
+    var input = document.getElementById('myCodeDisplay');
+    input.focus();
+    input.select();
+    var btn = document.getElementById('copyCodeBtn');
+    var original = btn.textContent;
+    function flashCopied(){
+      btn.textContent = t('copiedLabel');
+      setTimeout(function(){ btn.textContent = original; }, 1500);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(input.value).then(flashCopied).catch(function(){
+        try{ document.execCommand('copy'); flashCopied(); }catch(e){}
+      });
+    } else {
+      try{ document.execCommand('copy'); flashCopied(); }catch(e){}
+    }
+  });
+
+  document.getElementById('loadCodeBtn').addEventListener('click', function(){
+    var raw = document.getElementById('loadCodeInput').value.trim().toUpperCase().replace(/\s+/g, '');
+    if(!raw) return;
+    if(raw === CODE) return;
+    if(!confirm(t('loadCodeConfirmMsg'))) return;
+    document.getElementById('loadCodeInput').value = '';
+    useCode(raw, true);
+  });
+
+  document.getElementById('calLabelInput').addEventListener('input', function(){
+    if(READ_ONLY) return;
+    CAL_LABEL = this.value;
+    scheduleLabelSave();
+  });
+
+  // ---- live read-only share link ----
+  // Unlike the Claude-artifact version (which had to freeze a snapshot into
+  // the URL because a viewer could never touch storage), a viewer here can
+  // freely *read* from Supabase — RLS just blocks them from writing. So the
+  // link only needs to carry the code; the viewer's page fetches live data
+  // on load and can refresh on demand, no snapshot staleness at all.
+  function buildShareLink(){
+    if(!CODE) return null;
+    return location.origin + location.pathname + '?view=' + CODE;
+  }
+
+  document.getElementById('makeLinkBtn').addEventListener('click', function(){
+    if(READ_ONLY || !CODE) return;
+    var badge = document.getElementById('linkSaveBadge');
+    scheduleSave(); // safety-net save of the current state before sharing
+    badge.textContent = t('linkSavedBadge');
+    badge.style.display = 'inline-block';
+
+    var link = buildShareLink();
+    var ta = document.getElementById('shareLinkOutput');
+    ta.value = link;
+    document.getElementById('shareLinkOutputWrap').style.display = 'block';
+    ta.focus();
+    ta.select();
+  });
+
+  document.getElementById('copyLinkBtn').addEventListener('click', function(){
+    var ta = document.getElementById('shareLinkOutput');
+    ta.focus();
+    ta.select();
+    var btn = document.getElementById('copyLinkBtn');
+    var original = btn.textContent;
+    function flashCopied(){
+      btn.textContent = t('copiedLabel');
+      setTimeout(function(){ btn.textContent = original; }, 1500);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(ta.value).then(flashCopied).catch(function(){
+        try{ document.execCommand('copy'); flashCopied(); }catch(e){}
+      });
+    } else {
+      try{ document.execCommand('copy'); flashCopied(); }catch(e){}
+    }
+  });
+
+  // ---- read-only viewer mode ----
+  function setReadOnlyUI(){
+    document.getElementById('syncCard').style.display = 'none';
+    var banner = document.getElementById('readOnlyBanner');
+    banner.style.display = 'block';
+    document.getElementById('readOnlyDesc').textContent = t('readOnlyDesc');
+
+    var labelInput = document.getElementById('calLabelInput');
+    labelInput.value = CAL_LABEL;
+    labelInput.setAttribute('readonly', 'readonly');
+    labelInput.style.cursor = 'default';
+
+    ['rangeStart','rangeEnd','addRangeBtn','removeRangeBtn','clearAllBtn',
+     'itinStart','itinEnd','itinAddBtn','itinCommitBtn','itinClearBtn'].forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.style.display = 'none';
+    });
+  }
+
+  document.getElementById('readOnlyRefreshBtn').addEventListener('click', async function(){
+    if(!CODE) return;
+    await loadDataForCode(CODE);
+    renderAll();
+    setSaveStatus('refreshed');
+  });
+
+  function setLang(lang){
+    if(lang !== 'ko' && lang !== 'en') return;
+    LANG = lang;
+    document.getElementById('langKoBtn').classList.toggle('active', lang === 'ko');
+    document.getElementById('langEnBtn').classList.toggle('active', lang === 'en');
+    applyStaticTranslations();
+    renderDow();
+    renderAll();
+    renderSyncUI();
+    try{ localStorage.setItem('schengen_lang', lang); }catch(e){}
+  }
+  document.getElementById('langKoBtn').addEventListener('click', function(){ setLang('ko'); });
+  document.getElementById('langEnBtn').addEventListener('click', function(){ setLang('en'); });
+
+  async function init(){
+    try{
+      var savedLang = localStorage.getItem('schengen_lang');
+      if(savedLang === 'en') LANG = 'en';
+    }catch(e){}
+
+    var params = new URLSearchParams(location.search);
+    var viewCode = params.get('view');
+
+    if(viewCode){
+      READ_ONLY = true;
+      CODE = viewCode.trim().toUpperCase();
+      document.getElementById('langKoBtn').classList.toggle('active', LANG === 'ko');
+      document.getElementById('langEnBtn').classList.toggle('active', LANG === 'en');
+      applyStaticTranslations();
+      renderDow();
+      await loadDataForCode(CODE);
+      renderAll();
+      setReadOnlyUI();
+      // Light auto-refresh so the read-only view stays reasonably live
+      // without the viewer needing to do anything.
+      setInterval(function(){ loadDataForCode(CODE).then(renderAll); }, 20000);
+      return;
+    }
+
+    document.getElementById('langKoBtn').classList.toggle('active', LANG === 'ko');
+    document.getElementById('langEnBtn').classList.toggle('active', LANG === 'en');
+    applyStaticTranslations();
+    renderDow();
+
+    if(!supabaseClient){
+      // Config not filled in yet — app still fully works in-memory for this
+      // session, it just can't save. See README.md to connect Supabase.
+      setSaveStatus('error');
+    }
+
+    var savedCode = null;
+    try{ savedCode = localStorage.getItem(CODE_STORAGE_KEY); }catch(e){}
+    if(!savedCode){
+      savedCode = genCode();
+      try{ localStorage.setItem(CODE_STORAGE_KEY, savedCode); }catch(e){}
+    }
+    CODE = savedCode;
+    await loadDataForCode(CODE);
+    renderAll();
+    renderSyncUI();
+  }
+
+  function tripDays(trip){
+    var out = [];
+    var cur = trip.start;
+    while(cur <= trip.end){ out.push(cur); cur = addDays(cur,1); }
+    return out;
+  }
+  // union of committed stays + all previewed planned-trip days (for validating the whole itinerary together)
+  function combinedSet(){
+    var s = new Set(stays);
+    plannedTrips.forEach(function(trip){ tripDays(trip).forEach(function(d){ s.add(d); }); });
+    return s;
+  }
+  // lookup of days covered by planned trips only (used for calendar highlighting)
+  function plannedDaySet(){
+    var s = new Set();
+    plannedTrips.forEach(function(trip){ tripDays(trip).forEach(function(d){ s.add(d); }); });
+    return s;
+  }
+  var EN_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function fmtDate(iso){
+    var p = iso.split('-').map(Number);
+    if(LANG === 'en'){
+      return EN_MONTHS[p[1]-1] + ' ' + p[2] + ', ' + p[0];
+    }
+    return p[0] + '년 ' + p[1] + '월 ' + p[2] + '일';
+  }
+  function groupConsecutiveDates(sortedIsoArray){
+    var ranges = [];
+    var curStart=null, curEnd=null;
+    sortedIsoArray.forEach(function(d){
+      if(curStart===null){ curStart=d; curEnd=d; }
+      else if(addDays(curEnd,1)===d){ curEnd=d; }
+      else { ranges.push([curStart,curEnd]); curStart=d; curEnd=d; }
+    });
+    if(curStart!==null) ranges.push([curStart,curEnd]);
+    return ranges;
+  }
+  function findViolationRanges(daySet){
+    var days = Array.from(daySet).sort();
+    var violDays = days.filter(function(d){ return windowUsage(daySet, d) > 90; });
+    return groupConsecutiveDates(violDays);
+  }
+
+  function windowUsage(staySet, endIso){
+    var endEpoch = toEpochDays(endIso);
+    var startEpoch = endEpoch - 179;
+    var count = 0;
+    staySet.forEach(function(d){
+      var e = toEpochDays(d);
+      if(e >= startEpoch && e <= endEpoch) count++;
+    });
+    return count;
+  }
+
+  function computeMaxStay(arrivalIso, baseSet){
+    var base = new Set(baseSet);
+    var cur = arrivalIso;
+    var last = null;
+    var guard = 0;
+    while(guard < 1000){
+      var trial = new Set(base);
+      trial.add(cur);
+      var usage = windowUsage(trial, cur);
+      if(usage <= 90){
+        base.add(cur);
+        last = cur;
+        cur = addDays(cur, 1);
+        guard++;
+      } else {
+        break;
+      }
+    }
+    return last;
+  }
+
+  var dowRow = document.getElementById('dowRow');
+  function renderDow(){
+    dowRow.innerHTML = '';
+    t('dow').forEach(function(n){
+      var el = document.createElement('div');
+      el.className = 'cal-dow';
+      el.textContent = n;
+      dowRow.appendChild(el);
+    });
+  }
+
+  var calGrid = document.getElementById('calGrid');
+  var monthLabel = document.getElementById('monthLabel');
+
+  function renderCalendar(){
+    calGrid.innerHTML = '';
+    monthLabel.textContent = viewYear + '.' + pad(viewMonth+1);
+    var firstWeekday = new Date(Date.UTC(viewYear, viewMonth, 1)).getUTCDay();
+    var daysInMonth = new Date(Date.UTC(viewYear, viewMonth+1, 0)).getUTCDate();
+
+    for(var i=0;i<firstWeekday;i++){
+      var empty = document.createElement('div');
+      empty.className = 'cal-cell empty';
+      calGrid.appendChild(empty);
+    }
+    var plannedDays = plannedDaySet();
+    var combined = combinedSet();
+
+    for(var d=1; d<=daysInMonth; d++){
+      var iso = viewYear + '-' + pad(viewMonth+1) + '-' + pad(d);
+      var cell = document.createElement('div');
+      cell.className = 'cal-cell';
+      cell.textContent = d;
+
+      if(iso === TODAY) cell.classList.add('today');
+      if(stays.has(iso)){
+        cell.classList.add(iso < TODAY ? 'stay-past' : 'stay-future');
+        var usage = windowUsage(combined, iso);
+        if(usage > 90) cell.classList.add('violation');
+        cell.title = fill(t('calTooltip'), { date: fmtDate(iso), n: usage });
+      } else if(plannedDays.has(iso)){
+        cell.classList.add('planned-multi');
+        var usage2 = windowUsage(combined, iso);
+        if(usage2 > 90) cell.classList.add('violation');
+        cell.title = fill(t('calTooltipPlanned'), { date: fmtDate(iso), n: usage2 });
+      } else {
+        cell.title = fmtDate(iso);
+      }
+
+      (function(isoCapture){
+        cell.addEventListener('click', function(){
+          if(READ_ONLY) return;
+          if(stays.has(isoCapture)) stays.delete(isoCapture);
+          else stays.add(isoCapture);
+          saveStays();
+          renderAll();
+        });
+      })(iso);
+
+      calGrid.appendChild(cell);
+    }
+  }
+
+  document.getElementById('prevMonth').addEventListener('click', function(){
+    viewMonth--; if(viewMonth<0){ viewMonth=11; viewYear--; }
+    renderCalendar();
+  });
+  document.getElementById('nextMonth').addEventListener('click', function(){
+    viewMonth++; if(viewMonth>11){ viewMonth=0; viewYear++; }
+    renderCalendar();
+  });
+
+  var GAUGE_CIRC = 2 * Math.PI * 64;
+
+  function renderStats(){
+    var usage = windowUsage(stays, TODAY);
+    var remain = Math.max(0, 90 - usage);
+    var windowStart = addDays(TODAY, -179);
+
+    document.getElementById('windowStartLabel').textContent = fmtDate(windowStart);
+    document.getElementById('windowEndLabel').textContent = fmtDate(TODAY);
+    var usedDaysHtml = t('usedDaysLine')
+      .replace('{used}', '<b id="usedDaysText">' + usage + '</b>')
+      .replace('{remain}', '<b id="remainDaysText">' + remain + '</b>');
+    document.getElementById('usedDaysLine').innerHTML = usedDaysHtml;
+    document.getElementById('gaugeUsed').textContent = usage;
+
+    var frac = Math.min(usage/90, 1);
+    var arc = document.getElementById('gaugeArc');
+    arc.setAttribute('stroke-dasharray', (frac*GAUGE_CIRC).toFixed(1) + ' ' + GAUGE_CIRC.toFixed(1));
+    arc.setAttribute('stroke', usage > 90 ? '#AE3A34' : (frac > 0.77 ? '#AE3A34' : '#28395C'));
+
+    var pill = document.getElementById('statusPill');
+    if(usage > 90){
+      pill.textContent = t('statusOver');
+      pill.className = 'status-pill status-warn';
+    } else {
+      pill.textContent = fill(t('statusOk'), { remain: remain });
+      pill.className = 'status-pill status-ok';
+    }
+
+    renderStayDetail(windowStart);
+  }
+
+  var stayDetailOpen = false;
+  function renderStayDetail(windowStart){
+    var panel = document.getElementById('stayDetailPanel');
+    var hint = document.getElementById('gaugeToggleHint');
+    if(!stayDetailOpen){
+      panel.style.display = 'none';
+      hint.textContent = t('gaugeToggleShow');
+      return;
+    }
+    hint.textContent = t('gaugeToggleHide');
+    var daysInWindow = Array.from(stays).filter(function(d){ return d >= windowStart && d <= TODAY; }).sort();
+    var ranges = groupConsecutiveDates(daysInWindow);
+    if(ranges.length === 0){
+      panel.innerHTML = '<div class="stay-detail-title">' + fill(t('stayDetailTitle'), {n:0}) + '</div><div class="stay-detail-empty">' + t('stayDetailEmpty') + '</div>';
+    } else {
+      var rows = ranges.map(function(r){
+        var days = daysBetweenInclusive(r[0], r[1]);
+        var dateText = r[0] === r[1] ? fmtDate(r[0]) : (fmtDate(r[0]) + ' → ' + fmtDate(r[1]));
+        return '<div class="stay-range-row"><span class="stay-range-dates">' + dateText + '</span><span class="stay-range-days">' + days + t('daysSuffix') + '</span></div>';
+      }).join('');
+      panel.innerHTML = '<div class="stay-detail-title">' + fill(t('stayDetailTitle'), {n:ranges.length}) + '</div>' + rows;
+    }
+    panel.style.display = 'block';
+  }
+
+  function toggleStayDetail(){
+    stayDetailOpen = !stayDetailOpen;
+    renderStayDetail(addDays(TODAY, -179));
+  }
+  document.getElementById('gaugeSvg').addEventListener('click', toggleStayDetail);
+  document.getElementById('gaugeSvg').addEventListener('keydown', function(e){
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggleStayDetail(); }
+  });
+  document.getElementById('gaugeToggleHint').addEventListener('click', toggleStayDetail);
+
+  function renderAll(){
+    renderCalendar();
+    renderStats();
+    renderItinerary();
+  }
+
+  function renderItinerary(){
+    var listEl = document.getElementById('itinList');
+    var summaryEl = document.getElementById('itinSummary');
+    listEl.innerHTML = '';
+
+    if(plannedTrips.length === 0){
+      listEl.innerHTML = '<div class="itin-empty">' + t('itinEmpty') + '</div>';
+      summaryEl.innerHTML = '';
+      return;
+    }
+
+    var combined = combinedSet();
+    var sorted = [...plannedTrips].sort(function(a,b){ return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0); });
+
+    // Flag any trips whose date ranges overlap. The Set-based day counting
+    // above already guarantees no double-counting either way, but silently
+    // absorbing a typo'd overlap could hide a mistake — better to surface it.
+    var overlapTripIds = new Set();
+    var overlapDaySet = new Set();
+    for(var i=0; i<sorted.length; i++){
+      for(var j=i+1; j<sorted.length; j++){
+        var a = sorted[i], b = sorted[j];
+        if(a.start <= b.end && b.start <= a.end){
+          overlapTripIds.add(a.id);
+          overlapTripIds.add(b.id);
+          var s = a.start > b.start ? a.start : b.start;
+          var e = a.end < b.end ? a.end : b.end;
+          var cur = s;
+          while(cur <= e){ overlapDaySet.add(cur); cur = addDays(cur,1); }
+        }
+      }
+    }
+
+    sorted.forEach(function(trip){
+      var days = daysBetweenInclusive(trip.start, trip.end);
+      var usageAtEnd = windowUsage(combined, trip.end);
+      var ok = usageAtEnd <= 90;
+      var isOverlap = overlapTripIds.has(trip.id);
+      var row = document.createElement('div');
+      row.className = 'itin-item';
+      row.innerHTML =
+        '<span><span class="itin-dates">' + trip.start + ' → ' + trip.end + '</span><span class="itin-days">' + days + t('daysSuffix') + '</span></span>' +
+        '<span class="itin-right">' +
+          (isOverlap ? '<span class="itin-pill warn">' + t('itinOverlapPill') + '</span>' : '') +
+          '<span class="itin-pill ' + (ok ? 'ok' : 'bad') + '">' + fill(ok ? t('itinOkPill') : t('itinBadPill'), {n:usageAtEnd}) + '</span>' +
+        '</span>';
+      var delBtn = document.createElement('button');
+      delBtn.className = 'itin-del';
+      delBtn.textContent = '×';
+      delBtn.addEventListener('click', function(){
+        plannedTrips = plannedTrips.filter(function(x){ return x.id !== trip.id; });
+        savePlannedTrips();
+        renderAll();
+      });
+      row.querySelector('.itin-right').appendChild(delBtn);
+      listEl.appendChild(row);
+    });
+
+    if(overlapDaySet.size > 0){
+      var overlapRanges = groupConsecutiveDates(Array.from(overlapDaySet).sort());
+      var overlapText = overlapRanges.map(function(r){
+        return r[0] === r[1] ? fmtDate(r[0]) : (fmtDate(r[0]) + ' ~ ' + fmtDate(r[1]));
+      }).join(', ');
+      var noteEl = document.createElement('div');
+      noteEl.className = 'itin-summary warn';
+      noteEl.innerHTML = fill(t('itinOverlapNote'), { range: overlapText });
+      listEl.appendChild(noteEl);
+    }
+
+    var violationRanges = findViolationRanges(combined);
+    if(violationRanges.length === 0){
+      summaryEl.innerHTML = '<div class="itin-summary ok">' + t('itinAllOk') + '</div>';
+    } else {
+      var parts = violationRanges.map(function(r){
+        var limitDate = addDays(r[0], -1);
+        var rangeText = r[0] === r[1] ? fmtDate(r[0]) : (fmtDate(r[0]) + ' ~ ' + fmtDate(r[1]));
+        return fill(t('itinViolationLine'), { limit: fmtDate(limitDate), range: rangeText });
+      });
+      summaryEl.innerHTML = '<div class="itin-summary bad">' + parts.join('<br><br>') + '<br><br>' + t('itinViolationFooter') + '</div>';
+    }
+  }
+
+  document.getElementById('addRangeBtn').addEventListener('click', function(){
+    if(READ_ONLY) return;
+    var s = document.getElementById('rangeStart').value;
+    var e = document.getElementById('rangeEnd').value;
+    if(!s || !e || s > e) return;
+    var cur = s;
+    while(cur <= e){ stays.add(cur); cur = addDays(cur,1); }
+    saveStays(); renderAll();
+  });
+  document.getElementById('removeRangeBtn').addEventListener('click', function(){
+    if(READ_ONLY) return;
+    var s = document.getElementById('rangeStart').value;
+    var e = document.getElementById('rangeEnd').value;
+    if(!s || !e || s > e) return;
+    var cur = s;
+    while(cur <= e){ stays.delete(cur); cur = addDays(cur,1); }
+    saveStays(); renderAll();
+  });
+
+  var clearArmed = false, clearTimer = null;
+  document.getElementById('clearAllBtn').addEventListener('click', function(btnEvt){
+    if(READ_ONLY) return;
+    var btn = btnEvt.currentTarget;
+    if(!clearArmed){
+      clearArmed = true;
+      btn.textContent = t('clearAllConfirm');
+      clearTimer = setTimeout(function(){ clearArmed=false; btn.textContent=t('clearAllBtn'); }, 3000);
+    } else {
+      clearTimeout(clearTimer);
+      clearArmed = false;
+      btn.textContent = t('clearAllBtn');
+      stays.clear();
+      saveStays(); renderAll();
+    }
+  });
+
+  var pendingPlan = null;
+  document.getElementById('calcPlanBtn').addEventListener('click', function(){
+    var arrival = document.getElementById('arrivalInput').value;
+    var resultBox = document.getElementById('planResult');
+    if(!arrival){ return; }
+
+    var lastDay = computeMaxStay(arrival, stays);
+    resultBox.style.display = 'block';
+
+    if(!lastDay){
+      resultBox.className = 'plan-result error';
+      resultBox.innerHTML = '<span class="big">' + t('planErrorTitle') + '</span>' + t('planErrorBody');
+      pendingPlan = null;
+      return;
+    }
+
+    var total = daysBetweenInclusive(arrival, lastDay);
+    resultBox.className = 'plan-result';
+    resultBox.innerHTML =
+      '<span class="big">' + fill(t('planOkTitle'), {n: total}) + '</span>' +
+      fill(t('planOkBody'), { arrival: fmtDate(arrival), lastDay: '<b>' + fmtDate(lastDay) + '</b>' }) +
+      (READ_ONLY ? '' : '<div style="margin-top:8px;"><button class="btn small" id="commitPlanBtn">' + t('planCommitBtn') + '</button></div>');
+
+    pendingPlan = { start: arrival, end: lastDay };
+
+    if(!READ_ONLY){
+      document.getElementById('commitPlanBtn').addEventListener('click', function(){
+        if(!pendingPlan) return;
+        var cur = pendingPlan.start;
+        while(cur <= pendingPlan.end){ stays.add(cur); cur = addDays(cur,1); }
+        saveStays(); renderAll();
+        viewYear = Number(pendingPlan.start.split('-')[0]);
+        viewMonth = Number(pendingPlan.start.split('-')[1]) - 1;
+        renderCalendar();
+      });
+    }
+  });
+
+  // Native <input type="date"> pickers open to whatever month their current
+  // value is in (or today's month if empty). Pre-filling the exit date with
+  // the entry date the moment it's chosen means the exit picker opens on the
+  // right month instead of always defaulting to today — the person still
+  // picks whichever exact day they want from there.
+  document.getElementById('itinStart').addEventListener('change', function(){
+    var itinEndInput = document.getElementById('itinEnd');
+    if(this.value) itinEndInput.value = this.value;
+  });
+
+  document.getElementById('itinAddBtn').addEventListener('click', function(){
+    if(READ_ONLY) return;
+    var s = document.getElementById('itinStart').value;
+    var e = document.getElementById('itinEnd').value;
+    var errEl = document.getElementById('itinFormError');
+
+    if(!s || !e){
+      errEl.textContent = t('itinErrMissing');
+      errEl.classList.add('show');
+      return;
+    }
+    if(s > e){
+      errEl.textContent = t('itinErrOrder');
+      errEl.classList.add('show');
+      return;
+    }
+    errEl.classList.remove('show');
+
+    plannedTrips.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2,7), start: s, end: e });
+
+    // Previously this cleared both fields to '', which is why a second trip
+    // often silently failed on mobile date pickers (an empty date input can
+    // be fiddly to re-tap, and the guard above returned with no feedback).
+    // Prefilling the next leg's start the day after this trip's end date is
+    // both a sensible travel default and avoids blank fields altogether.
+    var nextStart = addDays(e, 1);
+    document.getElementById('itinStart').value = nextStart;
+    document.getElementById('itinEnd').value = nextStart;
+
+    savePlannedTrips();
+    renderAll();
+  });
+
+  document.getElementById('itinCommitBtn').addEventListener('click', function(){
+    if(READ_ONLY) return;
+    if(plannedTrips.length === 0) return;
+    plannedTrips.forEach(function(trip){ tripDays(trip).forEach(function(d){ stays.add(d); }); });
+    plannedTrips = [];
+    saveStays();
+    savePlannedTrips();
+    renderAll();
+  });
+
+  document.getElementById('itinClearBtn').addEventListener('click', function(){
+    if(READ_ONLY) return;
+    if(plannedTrips.length === 0) return;
+    plannedTrips = [];
+    savePlannedTrips();
+    renderAll();
+  });
+
+  document.getElementById('rangeStart').value = TODAY;
+  document.getElementById('rangeEnd').value = TODAY;
+  document.getElementById('arrivalInput').value = TODAY;
+  document.getElementById('itinStart').value = TODAY;
+  document.getElementById('itinEnd').value = TODAY;
+
+  init();
+})();
+</script>
+</body>
+</html>
